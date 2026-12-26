@@ -131,3 +131,8 @@ independent implementation. It is not the paper's model and contains none of
 its code, data or results.
 
 TODO: add a verified citation.
+
+## License
+
+The code is under the [MIT License](LICENSE). It does not cover RAVDESS, which
+has its own non-commercial license, or models trained on it.
