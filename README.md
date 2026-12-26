@@ -15,7 +15,7 @@ confidence value and the time taken per processed frame.
 | App in the iOS Simulator | Runs; the face detector and CNN both execute on a generated test image that has no face |
 | Camera and face box on a real iPhone | Runs on an iPhone Duo (iOS 27.3.1, release build); the box sits on the face, checked by eye with the untrained model |
 | Folding, rotation and the no-face message on a real iPhone | **Not confirmed yet** |
-| Latency | **Not measured yet** |
+| Latency | Measured on one iPhone Duo, see below |
 | Android | Not supported |
 
 ## How it works
@@ -32,6 +32,17 @@ flowchart LR
 
 If a new frame arrives while one is being processed, it is dropped.
 The displayed time covers face detection, cropping and the CNN.
+
+## Measured latency
+
+| Phone | OS | Build | Frames | Median | 95th percentile | Max |
+|---|---|---|---|---|---|---|
+| iPhone Duo | iOS 27.3.1 | release | 300 | 15.6 ms | 17.0 ms | 18.9 ms |
+
+One run on 2026-12-25 with Low Power Mode off, using the app's "Measure speed"
+button. Each value covers face detection, cropping and the CNN for a frame with
+a face, after 30 warm-up frames. It excludes camera capture and drawing. The CNN
+had untrained weights, so this says nothing about accuracy.
 
 ## Run it
 
