@@ -13,7 +13,8 @@ confidence value and the time taken per processed frame.
 | CNN, training script, TFLite export | Runs on random-noise images (`model/smoke_test.py`) |
 | Trained model | **None yet.** No accuracy figure exists |
 | App in the iOS Simulator | Runs; the face detector and CNN both execute on a generated test image that has no face |
-| Camera, face box and crop alignment on a real iPhone | **Not tested yet** |
+| Camera and face box on a real iPhone | Runs on an iPhone Duo (iOS 27.3.1, release build); the box sits on the face, checked by eye with the untrained model |
+| Folding, rotation and the no-face message on a real iPhone | **Not confirmed yet** |
 | Latency | **Not measured yet** |
 | Android | Not supported |
 
