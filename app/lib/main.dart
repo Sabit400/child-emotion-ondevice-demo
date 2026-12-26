@@ -1,12 +1,13 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'emotion_classifier.dart';
 import 'face_crop.dart';
 import 'face_detector.dart';
+import 'latency_run.dart';
 
 void main() => runApp(const EmotionApp());
 
@@ -40,6 +41,7 @@ class _DemoPageState extends State<DemoPage> with WidgetsBindingObserver {
   String _status = 'Starting...';
   Rect? _face;
   double? _latencyMs;
+  LatencyRun? _run;
 
   @override
   void initState() {
@@ -157,6 +159,11 @@ class _DemoPageState extends State<DemoPage> with WidgetsBindingObserver {
     }
     watch.stop();
     if (!mounted) return;
+    final run = _run;
+    if (run != null && !run.isDone && face != null) {
+      run.add(watch.elapsedMicroseconds / 1000);
+      if (run.isDone) debugPrint('LATENCY $_buildMode ${run.summary}');
+    }
     setState(() {
       _face = face;
       _latencyMs = watch.elapsedMicroseconds / 1000;
@@ -164,6 +171,19 @@ class _DemoPageState extends State<DemoPage> with WidgetsBindingObserver {
           ? 'No face detected'
           : '${result.label}  ${(result.confidence * 100).toStringAsFixed(0)}%';
     });
+  }
+
+  static const _buildMode = kReleaseMode
+      ? 'release'
+      : kProfileMode
+      ? 'profile'
+      : 'debug';
+
+  String get _runText {
+    final run = _run;
+    if (run == null) return '';
+    if (run.isDone) return '$_buildMode build: ${run.summary}';
+    return 'Measuring ${run.count}/${run.target}: keep your face in view';
   }
 
   /// Checks each stage on a generated gradient; there is no face in it.
@@ -316,6 +336,13 @@ class _DemoPageState extends State<DemoPage> with WidgetsBindingObserver {
         Text(_status, style: Theme.of(context).textTheme.headlineSmall),
         if (latency != null)
           Text('${latency.toStringAsFixed(1)} ms per processed frame'),
+        TextButton(
+          onPressed: _run != null && !_run!.isDone
+              ? null
+              : () => setState(() => _run = LatencyRun()),
+          child: const Text('Measure speed'),
+        ),
+        Text(_runText, textAlign: TextAlign.center),
       ],
     );
   }
