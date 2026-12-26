@@ -1,23 +1,28 @@
-# Child emotion recognition: on-device demo
+<p align="center"><img src="docs/images/icon.png" width="112" alt="App icon: a smiling face inside a detection frame"></p>
 
-A small Flutter app for iPhone. It finds a face in the camera image, runs a
-small CNN on the phone, and shows a label (angry, calm, happy or sad), a
-confidence value and the time taken per processed frame.
+# Child Emotion Recognition: On-Device Demo
 
-**Research prototype, not a clinical or diagnostic tool.**
+[![Checks](https://github.com/Sabit400/child-emotion-ondevice-demo/actions/workflows/checks.yml/badge.svg)](https://github.com/Sabit400/child-emotion-ondevice-demo/actions/workflows/checks.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Status
+An iPhone app that finds a face in the camera image, classifies its expression
+as **angry, calm, happy or sad** with a small neural network, and shows the
+label, confidence and processing time. Everything runs on the phone.
 
-| Part | Status |
+> **Research prototype, not a clinical or diagnostic tool.** It is not validated
+> on children: the model was trained and tested only on adult actors.
+
+## At a glance
+
+| | |
 |---|---|
-| CNN, training script, TFLite export | Runs on random-noise images (`model/smoke_test.py`) |
-| Trained model | Trained on adult actors; 66% of test images correct, see below. The weights are not in this repository |
-| App in the iOS Simulator | Runs; the face detector and CNN both execute on a generated test image that has no face |
-| Camera and face box on a real iPhone | Runs on an iPhone Duo (iOS 27.3.1, release build); the box sits on the face, checked by eye |
-| Folding, rotation and the no-face message on a real iPhone | **Not confirmed yet** |
-| Accuracy on live faces | **Not measured** |
-| Latency | Measured on one iPhone Duo, see below |
-| Android | Not supported |
+| Accuracy | 65.8% on images of 6 adult actors not used for training (guessing: 25%) |
+| Speed | 16.2 ms median per frame on an iPhone Duo, release build |
+| Model size | 306 KB (TFLite, 8-bit weights) |
+| Input | 48x48 grayscale face crop |
+| Platform | iOS 15 or later |
+
+Method, per-class results and caveats are in the [model card](docs/model-card.md).
 
 ## How it works
 
@@ -31,43 +36,20 @@ flowchart LR
   E --> F[Label + confidence]
 ```
 
-If a new frame arrives while one is being processed, it is dropped.
-The displayed time covers face detection, cropping and the CNN.
+A frame that arrives while another is being processed is dropped, not queued.
 
-## Model results
+## Repository layout
 
-Trained on face crops from [RAVDESS](https://zenodo.org/record/1188976): 24
-adult professional actors filmed in a studio. Actors 1-18 were used for
-training and actors 19-24 only for testing, so the test shows people the model
-had not seen. The exported TFLite model got **65.8%** of 2,304 test images
-right. Guessing would give 25%.
+| Path | Contents |
+|---|---|
+| [`app/`](app) | Flutter app; face detection in Swift with Apple Vision |
+| [`model/`](model) | Data preparation, network, training and TFLite export in Python |
+| [`docs/`](docs) | Model card |
 
-| True expression | Correct | Predicted angry | calm | happy | sad |
-|---|---|---|---|---|---|
-| angry | 75% | 432 | 54 | 34 | 56 |
-| calm | 72% | 5 | 415 | 116 | 40 |
-| happy | 74% | 29 | 96 | 428 | 23 |
-| sad | 42% | 174 | 93 | 67 | 242 |
+## Quick start
 
-- The test actors were measured twice. A first, simpler model scored 39%. The
-  current design was then chosen by cross-validation on actors 1-18 only
-  (68%), and measured on the test actors once.
-- The images are frames from 192 clips of 6 people, so they are not 2,304
-  independent examples, and the figure could change a lot with other people.
-
-## Measured latency
-
-| Phone | OS | Build | Frames | Median | 95th percentile | Max |
-|---|---|---|---|---|---|---|
-| iPhone Duo | iOS 27.3.1 | release | 300 | 16.2 ms | 17.8 ms | 19.2 ms |
-
-One run on 2026-12-25 with the trained model, using the app's "Measure speed"
-button. Each value covers face detection, cropping and the CNN for a frame with
-a face, after 30 warm-up frames. It excludes camera capture and drawing.
-
-## Run it
-
-Tested with Flutter 3.41.8, Xcode 27.3, Python 3.14 and an Apple Silicon Mac.
+Needs a Mac with Flutter 3.41.8, Xcode and Python 3.10 or later. Developed with
+Xcode 27.3 on Apple Silicon.
 
 ```bash
 python3 -m venv .venv
@@ -80,59 +62,64 @@ flutter test
 flutter run
 ```
 
-`make_demo_untrained.py` writes a model with random weights so the app can
-start. The app shows a warning banner while it is in use, and its labels mean
-nothing. The simulator has no camera; use the self-test button there.
+Trained weights are not included. `make_demo_untrained.py` creates a stand-in
+with random weights so the app can start; the app shows a warning while it is in
+use. The iOS Simulator has no camera, so use the self-test button there.
 
-For a real iPhone, create `app/ios/Flutter/Local.xcconfig` containing
-`DEVELOPMENT_TEAM=<your Apple team ID>`. It is git-ignored.
+To run on an iPhone, create `app/ios/Flutter/Local.xcconfig` (git-ignored)
+containing `DEVELOPMENT_TEAM=<your Apple team ID>`.
 
-To train the model on a Mac (downloads about 13 GB, one file at a time, and
-keeps only small face crops):
+## Train the model
+
+This downloads about 13 GB from RAVDESS, one file at a time, and keeps only
+small face crops (about 36 MB).
 
 ```bash
 .venv/bin/python model/prepare_ravdess.py --work ~/emotion-data
 .venv/bin/python model/split_actors.py --work ~/emotion-data
 .venv/bin/python model/train.py --data ~/emotion-data/split --out ~/emotion-data/trained-model
 cp ~/emotion-data/trained-model/emotion_model.tflite app/assets/
+rm -f app/assets/demo_untrained.tflite
 ```
 
-For your own images, see the folder layout at the top of `model/train.py`. Use
-only images you are licensed to use, especially images of children. Weights and
-data are git-ignored.
+For other images, see the folder layout at the top of
+[`model/train.py`](model/train.py). Use only images you are licensed to use,
+especially images of children.
 
 ## Privacy
 
-Frames are processed in memory on the phone. The app's own code has no network
+Frames are processed in memory on the phone. The app's own code makes no network
 calls and does not write frames to storage. Third-party packages have not been
 independently audited.
 
 ## Limitations
 
-- Not validated on children, and no bias evaluation has been done. All training
-  and test images show adults.
+- Not validated on children, and no bias evaluation has been done.
 - The expressions were acted in a studio. Expect worse results in real use.
 - Sad faces are often labeled angry.
-- Facial expression is not a reliable measure of what a person feels.
-- Folding phones and landscape use are untested.
+- A facial expression is not a reliable measure of what a person feels.
+- Tested on one phone. Folding, rotation and Android are not covered.
 
-## Data credit
+## Contributing
 
-Livingstone SR, Russo FA (2018). The Ryerson Audio-Visual Database of Emotional
-Speech and Song (RAVDESS). PLoS ONE 13(5): e0196391.
-https://doi.org/10.1371/journal.pone.0196391. Licensed CC BY-NC-SA 4.0
-(non-commercial). No RAVDESS images or videos are included here.
+Help is welcome, especially with evaluation and Android support. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Background
 
 Sabit Md Asad was a co-author/contributor on a 2025 IEEE paper about
 lightweight emotion recognition in children. This repository is a new,
-independent implementation. It is not the paper's model and contains none of
-its code, data or results.
+independent implementation. It is not the paper's model and contains none of its
+code, data or results.
 
 TODO: add a verified citation.
 
-## License
+## License and data credit
 
-The code is under the [MIT License](LICENSE). It does not cover RAVDESS, which
-has its own non-commercial license, or models trained on it.
+The code is under the [MIT License](LICENSE). The license does not cover RAVDESS
+or models trained on it. RAVDESS is licensed CC BY-NC-SA 4.0 (non-commercial),
+and none of its images or videos are included here.
+
+> Livingstone SR, Russo FA (2018). The Ryerson Audio-Visual Database of Emotional
+> Speech and Song (RAVDESS). *PLoS ONE* 13(5): e0196391.
+> https://doi.org/10.1371/journal.pone.0196391
