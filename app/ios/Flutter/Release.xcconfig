@@ -1,0 +1,9 @@
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
+#include "Generated.xcconfig"
+
+// Xcode 27 lipo verifies one arch at a time, which breaks Flutter 3.41 on
+// two-arch simulator builds. Apple Silicon simulators only need arm64.
+EXCLUDED_ARCHS[sdk=iphonesimulator*]=i386 x86_64
+
+// Personal signing team; git-ignored.
+#include? "Local.xcconfig"
