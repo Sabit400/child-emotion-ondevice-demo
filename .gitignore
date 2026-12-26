@@ -1,0 +1,33 @@
+# Data, images of people, and weights: never commit without explicit approval
+data/
+dataset*/
+*.jpg
+*.jpeg
+*.heic
+*.mp4
+*.mov
+*.tflite
+*.keras
+*.h5
+*.ckpt
+model/output/
+output/
+# Secrets and signing
+.env*
+*.key
+*.pem
+*.p8
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+key.properties
+# Builds, environments, editors
+.venv/
+__pycache__/
+build/
+.dart_tool/
+.idea/
+*.iml
+.DS_Store
+app/ios/Flutter/Local.xcconfig
