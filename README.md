@@ -112,7 +112,11 @@ lightweight emotion recognition in children. This repository is a new,
 independent implementation. It is not the paper's model and contains none of its
 code, data or results.
 
-TODO: add a verified citation.
+> H. A. Ramzan, S. M. Asad, R. M. Monim, M. Rauf, Y. Zainab, M. Awais, "Emotion
+> Recognition in Children Using Lightweight Deep Learning Model for Mobile
+> Applications," *2025 IEEE International Conference on Future Machine Learning
+> and Data Science (FMLDS)*, 2025.
+> https://doi.org/10.1109/fmlds67896.2025.00045
 
 ## License and data credit
 
